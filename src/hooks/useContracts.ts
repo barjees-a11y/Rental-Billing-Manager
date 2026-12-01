@@ -116,19 +116,29 @@ export function useContracts() {
   const { data: contracts = [], isLoading: isFetching } = useQuery({
     queryKey: ['contracts', userId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('contracts')
-        .select('*')
-        .eq('user_id', userId)
-        .order('si_no', { ascending: true });
+      // Supabase caps each response at 1000 rows, so fetch in pages.
+      const PAGE_SIZE = 1000;
+      const rows = [];
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('contracts')
+          .select('*')
+          .eq('user_id', userId)
+          .order('si_no', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, from + PAGE_SIZE - 1);
 
-      if (error) {
-        console.error('Error fetching contracts:', error);
-        toast({ title: 'Error fetching data', description: error.message, variant: 'destructive' });
-        return [];
+        if (error) {
+          console.error('Error fetching contracts:', error);
+          toast({ title: 'Error fetching data', description: error.message, variant: 'destructive' });
+          return [];
+        }
+
+        rows.push(...(data ?? []));
+        if (!data || data.length < PAGE_SIZE) break;
       }
 
-      return data ? data.map(fromDbFormat) : [];
+      return rows.map(fromDbFormat);
     },
     enabled: !!userId,
   });

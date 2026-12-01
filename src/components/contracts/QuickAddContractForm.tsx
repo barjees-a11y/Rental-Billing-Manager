@@ -81,7 +81,7 @@ export function QuickAddContractForm({ onSuccess, category = 'copier' }: QuickAd
     return existingCustomers.filter(c => normalize(c).includes(searchNormalized));
   }, [existingCustomers, customerSearch]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.contractNumber || !formData.customer) {
@@ -93,7 +93,8 @@ export function QuickAddContractForm({ onSuccess, category = 'copier' }: QuickAd
       return;
     }
 
-    addContract({
+    try {
+    await addContract({
       contractNumber: formData.contractNumber,
       customer: formData.customer,
       machineSite: formData.machineSite,
@@ -108,6 +109,17 @@ export function QuickAddContractForm({ onSuccess, category = 'copier' }: QuickAd
       status: 'active',
       notes: formData.notes || undefined,
     });
+    } catch (error) {
+      const isDuplicate = (error as { code?: string })?.code === '23505';
+      toast({
+        title: isDuplicate ? 'Duplicate contract number' : 'Could not add contract',
+        description: isDuplicate
+          ? `Contract# ${formData.contractNumber} already exists. Use a different number.`
+          : 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     toast({
       title: 'Contract added',

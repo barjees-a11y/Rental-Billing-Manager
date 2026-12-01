@@ -78,13 +78,13 @@ export function ContractForm({ contract, onSuccess }: ContractFormProps) {
 
     try {
       if (contract) {
-        updateContract(contract.id, data as Partial<Contract>);
+        await updateContract(contract.id, data as Partial<Contract>);
         toast({
           title: 'Contract updated',
           description: `Contract ${data.contractNumber} has been updated.`,
         });
       } else {
-        addContract(data as Omit<Contract, 'id' | 'createdAt' | 'updatedAt'>);
+        await addContract(data as Omit<Contract, 'id' | 'createdAt' | 'updatedAt'>);
         toast({
           title: 'Contract created',
           description: `Contract ${data.contractNumber} has been created.`,
@@ -94,7 +94,9 @@ export function ContractForm({ contract, onSuccess }: ContractFormProps) {
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Something went wrong. Please try again.',
+        description: (error as { code?: string })?.code === '23505'
+          ? `Contract# ${data.contractNumber} already exists. Use a different number.`
+          : 'Something went wrong. Please try again.',
         variant: 'destructive',
       });
     } finally {
